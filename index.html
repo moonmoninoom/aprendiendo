@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Investigación - IA y Educación</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js para los gráficos -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Iconos de Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+        .line-clamp-4 {
+            display: -webkit-box;
+            -webkit-line-clamp: 4;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        /* Custom scrollbar para las tarjetas */
+        .abstract-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        .abstract-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+        }
+        .abstract-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 10px;
+        }
+        .abstract-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+    </style>
+</head>
+<body class="text-slate-800">
+
+    <!-- Navegación Superior -->
+    <nav class="bg-indigo-700 text-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center space-x-3">
+                    <i data-lucide="book-open" class="h-6 w-6"></i>
+                    <span class="font-bold text-xl tracking-tight">EduIA Research Dash</span>
+                </div>
+                <div class="text-indigo-100 text-sm font-medium">
+                    Panel de Análisis Bibliográfico
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Contenido Principal -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <!-- Sección de Estadísticas y Gráficos -->
+        <section class="mb-10">
+            <h2 class="text-2xl font-bold text-slate-800 mb-6 flex items-center">
+                <i data-lucide="bar-chart-2" class="mr-2 text-indigo-600"></i>
+                Resumen Analítico
+            </h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Tarjetas de KPIs -->
+                <div class="flex flex-col space-y-6">
+                    <div class="bg-white rounded-xl shadow-sm p-6 border border-slate-200 flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-slate-500 uppercase">Total Artículos</p>
+                            <p class="text-4xl font-bold text-indigo-700 mt-1" id="total-articles">0</p>
+                        </div>
+                        <div class="p-3 bg-indigo-50 rounded-full text-indigo-600">
+                            <i data-lucide="file-text" class="h-8 w-8"></i>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm p-6 border border-slate-200 flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-slate-500 uppercase">Categorías</p>
+                            <p class="text-4xl font-bold text-emerald-600 mt-1" id="total-categories">0</p>
+                        </div>
+                        <div class="p-3 bg-emerald-50 rounded-full text-emerald-600">
+                            <i data-lucide="layers" class="h-8 w-8"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gráfico de Donut -->
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-slate-200 md:col-span-2">
+                    <h3 class="text-sm font-semibold text-slate-600 uppercase mb-4">Distribución por Categorías</h3>
+                    <div class="relative h-64 w-full flex justify-center">
+                        <canvas id="categoryChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sección de Filtros -->
+        <section class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 mb-8 flex flex-col md:flex-row gap-4 items-center justify-between sticky top-16 z-40">
+            <div class="relative w-full md:w-1/2">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <i data-lucide="search" class="h-5 w-5 text-slate-400"></i>
+                </div>
+                <input type="text" id="searchInput" class="block w-full pl-10 pr-3 py-2 border border-slate-300 rounded-lg leading-5 bg-slate-50 placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm transition-colors" placeholder="Buscar por título, palabra clave o resumen...">
+            </div>
+            
+            <div class="w-full md:w-auto flex items-center gap-3">
+                <i data-lucide="filter" class="h-5 w-5 text-slate-500"></i>
+                <select id="categoryFilter" class="block w-full md:w-64 pl-3 pr-10 py-2 text-base border-slate-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-lg border bg-slate-50">
+                    <option value="Todas">Todas las categorías</option>
+                    <!-- Las opciones se generarán dinámicamente -->
+                </select>
+            </div>
+        </section>
+
+        <!-- Sección de Fichas de Revisión -->
+        <section>
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-slate-800 flex items-center">
+                    <i data-lucide="library" class="mr-2 text-indigo-600"></i>
+                    Fichas de Revisión
+                </h2>
+                <span id="results-count" class="text-sm font-medium bg-slate-200 text-slate-700 py-1 px-3 rounded-full">Mostrando 0 resultados</span>
+            </div>
+            
+            <!-- Contenedor Grid -->
+            <div id="cards-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Las tarjetas se inyectarán aquí mediante JS -->
+            </div>
+        </section>
+
+        <!-- Modal de Artículo -->
+        <div id="article-modal" class="hidden fixed inset-0 z-[100] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 transition-opacity">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+                <div class="p-6 border-b border-slate-100 flex justify-between items-start">
+                    <div id="modal-category-container"></div>
+                    <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 focus:outline-none rounded-full p-1 hover:bg-slate-100 transition-colors">
+                        <i data-lucide="x" class="w-6 h-6"></i>
+                    </button>
+                </div>
+                <div class="p-6 overflow-y-auto abstract-scroll">
+                    <h2 id="modal-title" class="text-2xl font-bold text-slate-800 mb-4"></h2>
+                    <p id="modal-abstract" class="text-slate-600 leading-relaxed text-justify text-lg"></p>
+                </div>
+                <div class="bg-slate-50 p-4 border-t border-slate-100 flex justify-end">
+                    <button onclick="closeModal()" class="px-5 py-2.5 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors font-medium text-sm shadow-sm">Cerrar ventana</button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // Datos proporcionados procesados y categorizados
+        const articlesData = [
+            {
+                title: "Self-Assessment and Decision-Making for the Improvement of Oral Competence in Secondary Education",
+                abstract: "Este estudio investiga el uso de un Sistema Inteligente de Asistencia Pedagógica (SIAP) para ayudar a los docentes a diseñar clases más participativas que fomenten la competencia oral. La investigación demostró que, a medida que los docentes alcanzaban los hitos propuestos por el sistema, mejoraba la competencia oral del alumnado y su autoconcepto sobre sus habilidades comunicativas.",
+                category: "Innovación y Currículo"
+            },
+            {
+                title: "Artificial intelligence and teacher training: perspectives of education students",
+                abstract: "Varios estudios analizan la intersección entre la inteligencia artificial y la formación del profesorado, sugiriendo que la competencia digital de los docentes está relacionada con una actitud más positiva hacia la IA. Se destaca la importancia de la formación para aprovechar el potencial de la IA de manera ética y eficaz.",
+                category: "Formación Docente"
+            },
+            {
+                title: "Bugbear or surefire success? Secondary school students' conceptual learning about evolution with ChatGPT",
+                abstract: "Este estudio concluye que, si bien el uso de ChatGPT para aprender sobre evolución tiene un impacto positivo pequeño y a largo plazo, no es una fórmula mágica. Los estudiantes mostraron una mejora limitada en su conocimiento conceptual, pero desarrollaron una actitud más positiva hacia el aprendizaje asistido por IA, lo que podría llevar a un uso frecuente sin obtener resultados significativos.",
+                category: "Tecnologías Específicas"
+            },
+            {
+                title: "Towards high-quality informatics K-12 education in Europe: key insights from the literature",
+                abstract: "Este artículo explora el panorama de la educación en informática en escuelas europeas, analizando literatura para definir el estado actual y las preguntas abiertas sobre la 'educación informática de alta calidad'. Subraya su importancia estratégica para preparar a los estudiantes para la era digital, contribuyendo a la resiliencia social y económica.",
+                category: "Innovación y Currículo"
+            },
+            {
+                title: "SHAPING THE DIGITAL LANDSCAPE OF LANGUAGE TRAINING CURRICULA FOR STUDENT TEACHERS: IMPLICATIONS FOR CONFLICT-AFFECTED AREAS",
+                abstract: "Investigaciones relacionadas abordan cómo la digitalización transforma la educación lingüística, destacando la necesidad de enfoques de multialfabetización, la integración de la literatura y la importancia de que la formación docente aborde estrategias prácticas ante el cambiante panorama educativo.",
+                category: "Enseñanza de Idiomas"
+            },
+            {
+                title: "Computer Technologies as a Method of Forming Students' Information Skills in the Process of Learning",
+                abstract: "Este artículo investiga la formación de futuros docentes para la actividad innovadora y el papel de las tecnologías informáticas como método para formar las habilidades informativas de los estudiantes. Estudia las herramientas de e-learning como paso básico para las tecnologías pedagógicas digitales.",
+                category: "Formación Docente"
+            },
+            {
+                title: "REFLECTIONS ON TEACHING DIGITAL SKILLS WITH SUPPORT ONARTIFICIAL INTELLIGENCE (CHATBOT)",
+                abstract: "Este artículo presenta reflexiones sobre cómo la IA puede transformar la vida diaria e influir en el proceso de enseñanza y aprendizaje, con el objetivo de reflexionar sobre su uso en la formación de competencias digitales docentes. Concluye que la IA puede potenciar la educación, destacando la personalización del aprendizaje.",
+                category: "Formación Docente"
+            },
+            {
+                title: "DEVELOPMENT AND INTEGRATION OF AUDIO AND VISUAL MICRO-RESOURCES IN THE LEARNING PROCESS THROUGH THE USE OF ARTIFICIAL INTELLIGENCE SYSTEMS",
+                abstract: "Este estudio se enfoca en el uso de micro-recursos audiovisuales generados por IA en el aprendizaje. El objetivo es mejorar la participación de los estudiantes y la retención del conocimiento mediante el uso de contenido breve y enfocado, adaptado a las necesidades individuales a través de sistemas de inteligencia artificial.",
+                category: "Tecnologías Específicas"
+            },
+            {
+                title: "Leadership in Vocational Education Transformation: Integrating Artificial Intelligence for Personalized Learning Environments",
+                abstract: "Este trabajo propone un modelo de Liderazgo Transformacional en IA donde los líderes escolares usan sistemas inteligentes para promover la personalización pedagógica y fortalecer la colaboración con la industria. Argumenta que un liderazgo habilitado para la IA cultiva una cultura de innovación.",
+                category: "Innovación y Currículo"
+            },
+            {
+                title: "The interplay between teachers' trust in artificial intelligence and digital competence",
+                abstract: "Este estudio examina la relación entre la confianza de los docentes en la IA, su conocimiento sobre IA y su competencia digital. Los resultados muestran una relación positiva significativa entre las tres variables, siendo el conocimiento sobre IA un predictor robusto de la confianza en la IA.",
+                category: "Formación Docente"
+            },
+            {
+                title: "Conceptualizing pre-service teachers' readiness for AI integration into teaching practices: An intelligent-TPACK approach",
+                abstract: "Este artículo propone un marco conceptual llamado 'intelligent-TPACK' para evaluar la preparación de los futuros docentes para integrar la IA en sus prácticas. El modelo amplía el marco TPACK (Technological Pedagogical Content Knowledge).",
+                category: "Formación Docente"
+            },
+            {
+                title: "Persona, Break Glass, Name Plan, Jam (PBNJ): A New AI Workflow for Planning and Problem Solving",
+                abstract: "Este artículo presenta un nuevo flujo de trabajo llamado PBNJ, diseñado para mejorar la planificación y la resolución de problemas utilizando grandes modelos de lenguaje (LLMs). El método ha demostrado superar a los métodos de prompting estándar en tareas complejas.",
+                category: "Tecnologías Específicas"
+            },
+            {
+                title: "Validating and refining a multi-dimensional scale for measuring AI literacy in education using the Rasch Model",
+                abstract: "Esta investigación se centra en validar y perfeccionar una escala para medir la alfabetización en inteligencia artificial (AI Literacy) en el ámbito educativo. Utilizando el Modelo de Rasch, los autores analizan las propiedades psicométricas de la escala.",
+                category: "Ética, Literacidad y Equidad"
+            },
+            {
+                title: "It's a Tool Not a Crutch: A Pilot Generative AI Intervention to Enhance Pre-service Teachers' Self-efficacy and AI Literacy",
+                abstract: "Este proyecto piloto buscó determinar la viabilidad y el impacto de integrar la IA generativa en un programa de formación inicial del profesorado. Los resultados indican que la intervención tuvo un impacto positivo en la autoeficacia de los futuros docentes, la alfabetización en IA y aumentó su confianza.",
+                category: "Formación Docente"
+            },
+            {
+                title: "Artificial Intelligence and Formative and Shared Assessment in Teacher Education",
+                abstract: "Este trabajo explora cómo la inteligencia artificial puede transformar la evaluación en la formación del profesorado, centrándose en la evaluación formativa y compartida. Se discute el potencial de las herramientas de IA para proporcionar retroalimentación en tiempo real.",
+                category: "Innovación y Currículo"
+            },
+            {
+                title: "Transforming Higher Education Through Modern Strategies for Implementing Generative AI in Educational Programs: A Mixed Methods Study",
+                abstract: "Este estudio evalúa la efectividad de la IA generativa (IAg) para mejorar el compromiso estudiantil y personalizar el aprendizaje. Los resultados indican que el 65% de los estudiantes calificaron la integración de IAg como alta, aunque se identificaron desafíos.",
+                category: "Educación Superior"
+            },
+            {
+                title: "A sociotechnical imaginary of generative AI in education for cognitive collaboration",
+                abstract: "Este estudio investiga cómo educadores y estudiantes imaginan el uso de la IA generativa para la colaboración cognitiva en el aprendizaje. Analiza las expectativas, esperanzas y temores en torno a la IA, y cómo estos 'imaginarios sociotécnicos' moldean la adopción.",
+                category: "Ética, Literacidad y Equidad"
+            },
+            {
+                title: "Exploring the Use of AI to Optimize the Evaluation of a Faculty Training Program",
+                abstract: "Este estudio evalúa y optimiza un programa de formación docente mediante un proceso híbrido humano-IA utilizando ChatGPT. Su objetivo es identificar problemas críticos, comprender sus causas y formular recomendaciones estratégicas para la mejora continua.",
+                category: "Formación Docente"
+            },
+            {
+                title: "Impact of a Contextualized AI and Entrepreneurship-Based Training Program on Teacher Learning in the Ecuadorian Amazon",
+                abstract: "Este estudio evaluó el impacto de un programa de desarrollo profesional en la Amazonía ecuatoriana. Los hallazgos sugieren que una formación situada y contextualmente alineada puede fortalecer la equidad digital, fomentar la innovación pedagógica y empoderar a los educadores.",
+                category: "Formación Docente"
+            },
+            {
+                title: "Navigating anxiety in digital learning: How AI-driven personalization and emotion recognition shape EFL students' engagement",
+                abstract: "Esta investigación examina cómo la personalización impulsada por IA y el reconocimiento de emociones pueden ayudar a manejar la ansiedad en el aprendizaje de inglés como lengua extranjera (EFL). Se analiza la influencia de estas tecnologías en el compromiso y la motivación.",
+                category: "Bienestar y Motivación"
+            },
+            {
+                title: "ESSENTIAL CHARACTERISTICS OF THE PROCESS OF MODELLING EDUCATIONAL PROGRAMMES OF PEDAGOGICAL DIRECTIONS IN TECHNICAL AND VOCATIONAL EDUCATION",
+                abstract: "Este estudio examina las formas contemporáneas de diseñar programas educativos en dominios pedagógicos dentro de la educación técnica y profesional (TVET) en Asia Central. El enfoque fue la incorporación de estrategias modulares y basadas en competencias, así como el uso de TIC.",
+                category: "Innovación y Currículo"
+            },
+            {
+                title: "What drives L2 teachers to embrace artificial intelligence (AI)? A phenomenological inquiry into the role of personal and job resources",
+                abstract: "Este estudio fenomenológico investiga los factores que motivan a los profesores de un segundo idioma (L2) a adoptar la IA. Explora cómo los recursos personales (autoeficacia, mentalidad innovadora) y laborales (apoyo administrativo, formación) influyen en su disposición.",
+                category: "Enseñanza de Idiomas"
+            },
+            {
+                title: "ChatGPT in the Teaching of Academic Writing in Higher Education: Teachers' Perspectives on Its Uses, Challenges, and Future in Personalized Learning",
+                abstract: "Este estudio recoge las perspectivas de docentes universitarios sobre el uso de ChatGPT para la enseñanza de la escritura académica. Identifica beneficios (generación de ideas, retroalimentación) y desafíos (plagio, necesidad de pensamiento crítico).",
+                category: "Educación Superior"
+            },
+            {
+                title: "Reliability and Sources of Variation of Preclinical OSCEs at a Large US Osteopathic Medical School",
+                abstract: "Esta investigación analiza la fiabilidad de los Exámenes Clínicos Objetivos Estructurados (ECOE) preclínicos en una facultad de medicina osteopática de EE. UU. e identifica las principales fuentes de variación en las puntuaciones para mejorar la calidad de las evaluaciones.",
+                category: "Educación Superior"
+            },
+            {
+                title: "Teaching Methods, Learning and Development: A 15-Year Research Perspective by Educational Stages",
+                abstract: "Este estudio presenta un análisis longitudinal de los métodos de enseñanza y su asociación con el aprendizaje en Primaria, Secundaria y Postsecundaria durante 15 años. Un análisis revela que el Aprendizaje Activo emerge como una metodología dominante.",
+                category: "Innovación y Currículo"
+            },
+            {
+                title: "From scaffolding to success: How instructor pedagogical support and collaborative classroom interaction drive scholastic motivation in programming education",
+                abstract: "Este artículo investiga cómo el apoyo pedagógico del instructor y la interacción colaborativa en el aula influyen en la motivación de los estudiantes en la educación de programación. Los resultados muestran que un andamiaje efectivo y un ambiente de colaboración son cruciales.",
+                category: "Bienestar y Motivación"
+            },
+            {
+                title: "Chatbots in tertiary education: Exploring the impact of warm and competent avatars on self-directed learning",
+                abstract: "Un artículo advierte sobre cómo los agentes automatizados y chatbots pueden influir en el debate público y las decisiones individuales, modelando las respuestas emocionales y las interacciones personales. Se destaca la dificultad de distinguir entre la realidad y la simulación.",
+                category: "Educación Superior"
+            },
+            {
+                title: "Artificial intelligence in higher education: Ethical and pedagogical challenges and the role of public policies",
+                abstract: "La integración de la IA en la educación superior transforma la vida académica. Aunque ofrece beneficios, también plantea preocupaciones sobre la fatiga digital y la soledad. Las universidades deben abordar cuestiones éticas y prácticas al integrar la IA.",
+                category: "Educación Superior"
+            },
+            {
+                title: "Generative Artificial Intelligence and (post)digital teacher identity",
+                abstract: "Este estudio explora cómo la IA generativa está influyendo en la identidad profesional de los docentes en la era (post)digital. Analiza cómo los profesores negocian sus roles y prácticas pedagógicas en un entorno donde la IA se está convirtiendo en un actor educativo.",
+                category: "Formación Docente"
+            },
+            {
+                title: "Enhancing the emotional aspects of language education through generative artificial intelligence (GenAI): A qualitative investigation",
+                abstract: "Esta investigación cualitativa examina cómo la IA generativa puede utilizarse para mejorar los aspectos emocionales del aprendizaje de idiomas. Explora cómo herramientas como los chatbots pueden crear interacciones más empáticas y motivadoras.",
+                category: "Enseñanza de Idiomas"
+            },
+            {
+                title: "Perspectives of Higher Education in Spanish and Portuguese Institutions on Artificial Intelligence: A Content Analysis",
+                abstract: "Este estudio realiza un análisis de contenido de documentos de instituciones de educación superior en España y Portugal para entender sus perspectivas sobre la IA y cómo la están integrando en sus planes de estudio, investigación y estrategias.",
+                category: "Educación Superior"
+            },
+            {
+                title: "Training and Didactic Proposals for Teaching Floods: A Study Based on the Experience of Trainee Social Science Teachers",
+                abstract: "Este estudio examina la formación y propuestas didácticas sobre inundaciones en Educación Primaria y Secundaria, encuestando a futuros docentes. Los hallazgos revelan una brecha en la formación y la preferencia por actividades basadas en experiencias reales.",
+                category: "Formación Docente"
+            },
+            {
+                title: "Music Education with Artificial Intelligence for Inclusive and Sustainable Early Childhood Learning",
+                abstract: "Este artículo propone el uso de la IA en la educación musical de la primera infancia para promover un aprendizaje inclusivo y sostenible. Se discuten herramientas de IA que pueden adaptarse a diferentes estilos de aprendizaje y habilidades.",
+                category: "Innovación y Currículo"
+            },
+            {
+                title: "Using Artificial Intelligence to Promote Adolescents' Learning Motivation. A Longitudinal Intervention From the Self-Determination Theory",
+                abstract: "Esta investigación demuestra que herramientas de IA pueden ayudar a mejorar la motivación para el aprendizaje, la autoeficacia y el rendimiento académico en adolescentes, aplicando las teorías de la autodeterminación y la autoeficacia para construir un modelo personalizado.",
+                category: "Bienestar y Motivación"
+            },
+            {
+                title: "Identifying Rural Elementary Teachers’ Perception Challenges and Opportunities in Integrating Artificial Intelligence in Teaching Practices",
+                abstract: "Esta investigación identifica los desafíos (falta de recursos, formación) y oportunidades (acceso a materiales, aprendizaje personalizado) que perciben los maestros de primaria en zonas rurales al integrar la IA en sus prácticas docentes.",
+                category: "Formación Docente"
+            },
+            {
+                title: "Generative AI Literacy: Twelve Defining Competencies",
+                abstract: "Este artículo define un marco de alfabetización en IA generativa compuesto por doce competencias clave, que abarcan desde la comprensión técnica hasta el uso ético, crítico y creativo de estos modelos.",
+                category: "Ética, Literacidad y Equidad"
+            },
+            {
+                title: "The Creation and Evaluation of an AI Assistant (GPT) for Educational Experience Design",
+                abstract: "Este estudio detalla la creación y evaluación de un asistente de IA (basado en GPT) para el diseño de experiencias educativas. Se evalúa su efectividad para generar ideas, estructurar contenidos y crear actividades de aprendizaje atractivas.",
+                category: "Tecnologías Específicas"
+            },
+            {
+                title: "Adopting AI in education: optimizing human resource management considering teacher perceptions",
+                abstract: "Esta investigación explora cómo variables como la percepción hacia la inclusión de herramientas de IA generativa influyen en la utilidad percibida de la IA en la educación y fomentan una actitud positiva hacia su uso entre los docentes, destacando la reducción de carga.",
+                category: "Formación Docente"
+            },
+            {
+                title: "Creative AI in education: The role of technological dependence, motivation, and student participation",
+                abstract: "Este estudio examina el papel de la IA en la educación, centrándose en su contribución al proceso de aprendizaje y su impacto en la motivación de los estudiantes. Los hallazgos indican que la IA es una herramienta valiosa y que la motivación aumentó.",
+                category: "Bienestar y Motivación"
+            },
+            {
+                title: "Teaching with Artificial Intelligence: degree of acceptance of educational AI in the Latin American university context",
+                abstract: "Este estudio mide el grado de aceptación de la IA educativa en el contexto universitario de América Latina. A través de encuestas, se analiza la disposición para adoptar estas tecnologías y los factores que influyen en su aceptación.",
+                category: "Educación Superior"
+            },
+            {
+                title: "Dominican teacher' beliefs about Instructional Artificial Intelligence",
+                abstract: "Resumen no encontrado. A pesar de múltiples búsquedas, este artículo no pudo ser localizado, posiblemente debido a ser una publicación con difusión limitada o no indexada.",
+                category: "Formación Docente"
+            },
+            {
+                title: "AI in Education: Addressing the Growing Equity Divide in the Digital Age",
+                abstract: "A medida que la IA se integra en la educación, existe el riesgo de crear una nueva brecha digital. Para cerrarla, se necesita un enfoque coordinado que incluya inversión en infraestructura, integración de la alfabetización en IA en los planes de estudio y apoyo a los educadores.",
+                category: "Ética, Literacidad y Equidad"
+            },
+            {
+                title: "Perceptions of future teachers and pedagogues on responsible AI. A measurement instrument",
+                abstract: "Este trabajo presenta el desarrollo y validación de un instrumento para evaluar las percepciones de futuros docentes y pedagogos sobre la IA responsable, con el objetivo de medir su conciencia sobre los aspectos éticos y sociales del uso de la IA.",
+                category: "Ética, Literacidad y Equidad"
+            },
+            {
+                title: "From Awareness to Practice: Exploring the Knowledge, Attitudes, and Practices of Secondary ESL Teachers in the Philippines Toward ChatGPT in Education",
+                abstract: "Este estudio explora el conocimiento, las actitudes y las prácticas de los profesores de inglés como segunda lengua (ESL) de secundaria en Filipinas con respecto a ChatGPT, buscando comprender cómo pasan de la conciencia a la implementación práctica en el aula.",
+                category: "Enseñanza de Idiomas"
+            },
+            {
+                title: "The impact of AI on the adaptation of educational materials and teaching methods to the needs of each student",
+                abstract: "La IA está transformando la educación, ofreciendo oportunidades para adaptar los materiales y métodos de enseñanza a las necesidades individuales. Puede automatizar tareas, facilitar la creación de materiales interactivos y proporcionar acceso a educación de calidad.",
+                category: "Innovación y Currículo"
+            },
+            {
+                title: "Integrating AI in Language Learning: Boosting Pragmatic Competence for Young English Learners",
+                abstract: "Este artículo explora cómo las herramientas de IA pueden mejorar las habilidades lingüísticas pragmáticas de los jóvenes estudiantes de inglés. Enfatiza la importancia del contexto sociocultural y la interacción.",
+                category: "Enseñanza de Idiomas"
+            },
+            {
+                title: "Artificial Intelligence and Digital Ecosystems in Education: A Review",
+                abstract: "Este artículo realiza una revisión sistemática de la literatura sobre ecosistemas digitales e IA en la educación. Los resultados destacan el enfoque actual de la investigación en la personalización del aprendizaje y analizan aspectos relacionados desde cuatro categorías.",
+                category: "Innovación y Currículo"
+            },
+            {
+                title: "The teaching of Spanish as a foreign language and artificial intelligence: the beliefs of the student teachers at the University of Jaén",
+                abstract: "Este estudio investiga las creencias de los estudiantes para profesor de español como lengua extranjera en la Universidad de Jaén sobre el uso de la IA, analizando su percepción sobre el potencial y los riesgos de integrar estas herramientas.",
+                category: "Enseñanza de Idiomas"
+            },
+            {
+                title: "Iranian and Turkish EFL instructors’ Critical Openness, Reflective Skepticism, Innovative Thinking and Accountability: A comparative study",
+                abstract: "Este estudio comparó la Apertura Crítica (CO), el Escepticismo Reflexivo (RS), el pensamiento innovador (IT) y la rendición de cuentas de instructores de inglés como lengua extranjera (EFL) iraníes y turcos.",
+                category: "Enseñanza de Idiomas"
+            },
+            {
+                title: "Harnessing AI Chatbots for EFL Essay Writing: A Paradigm Shift in Language Pedagogy",
+                abstract: "Este estudio analiza la integración de chatbots de IA para mejorar la escritura de ensayos en inglés como lengua extranjera. Tienen el potencial de ofrecer retroalimentación inmediata y personalizada, pero pueden reforzar patrones lingüísticos erróneos si no se supervisan.",
+                category: "Enseñanza de Idiomas"
+            },
+            {
+                title: "EXPLORING THE RELATIONSHIP BETWEEN ARTIFICIAL INTELLIGENCE, AUTONOMOUS LEARNING, AND SKILLS REQUIRED FOR SUCCESS IN THE 21ST CENTURY",
+                abstract: "Este estudio investiga la relación entre la inteligencia artificial (IA), el aprendizaje autónomo y las habilidades del siglo XXI. Se analiza cómo la IA puede fomentar la autonomía de los estudiantes y el pensamiento crítico.",
+                category: "Innovación y Currículo"
+            },
+            {
+                title: "IMPROVING THE INDEPENDENT WORK OF STUDENTS IN THE CONTEXT OF THE USE OF NEW INFORMATION TECHNOLOGIES",
+                abstract: "Este artículo se centra en mejorar la autonomía y el trabajo independiente de los estudiantes mediante el uso de nuevas tecnologías de la información. Se argumenta que herramientas como las plataformas de e-learning pueden estructurar y guiar el trabajo del estudiante.",
+                category: "Innovación y Currículo"
+            },
+            {
+                title: "Introducing AI-generated cases (AI-cases) & standardized clients (AI-SCs) in communication training for veterinary students",
+                abstract: "Esta investigación explora la introducción de casos generados por IA (AI-cases) y clientes estandarizados por IA (AI-SCs) en la formación de habilidades de comunicación para estudiantes de veterinaria. El estudio evalúa percepciones y desafíos de adopción.",
+                category: "Tecnologías Específicas"
+            },
+            {
+                title: "Information Technology in Foreign Language Distance Teaching to Students of Technical Specialties",
+                abstract: "Este artículo examina el uso de las tecnologías de la información en la enseñanza a distancia de lenguas extranjeras para estudiantes de especialidades técnicas. Se discuten diversas herramientas y plataformas que facilitan la enseñanza.",
+                category: "Enseñanza de Idiomas"
+            },
+            {
+                title: "Artificial Intelligence Potential in Higher Education Institutions Enhanced Learning Environment in Romania and Serbia",
+                abstract: "Este estudio comparativo analiza el potencial de la inteligencia artificial para mejorar el entorno de aprendizaje en instituciones de educación superior en Rumanía y Serbia. Se evalúa el estado actual de la adopción de la IA y se identifican oportunidades.",
+                category: "Educación Superior"
+            },
+            {
+                title: "Internet Addiction and Emotional and Behavioral Maladjustment in Mainland Chinese Adolescents: Cross-Lagged Panel Analyses",
+                abstract: "Este estudio longitudinal utiliza análisis de panel de retardos cruzados para investigar la relación bidireccional entre la adicción a Internet y el desajuste emocional y conductual en adolescentes de China continental.",
+                category: "Bienestar y Motivación"
+            },
+            {
+                title: "PURPOSES OF EDUCATION ALONG WITH ARTIFICIAL INTELLIGENCE DEVELOPMENTS",
+                abstract: "Este artículo reflexiona sobre cómo los propósitos fundamentales de la educación deben ser reevaluados a la luz de los avances en inteligencia artificial. Se argumenta que la educación debe ir más allá de la mera transmisión de conocimientos.",
+                category: "Ética, Literacidad y Equidad"
+            },
+            {
+                title: "Professional training of teacher 4.0: Developing digital competency by means of ePortfolio",
+                abstract: "Este estudio propone el uso del ePortfolio (portafolio digital) como una herramienta clave para el desarrollo de la competencia digital en la formación del 'docente 4.0'. El ePortfolio permite documentar el aprendizaje y fomenta la reflexión continua.",
+                category: "Formación Docente"
+            }
+        ];
+
+        // Configuración de Categorías (Colores e Iconos)
+        const categoryConfig = {
+            "Formación Docente": { color: "bg-blue-100 text-blue-800 border-blue-200", icon: "graduation-cap", chartColor: "#3b82f6" },
+            "Enseñanza de Idiomas": { color: "bg-fuchsia-100 text-fuchsia-800 border-fuchsia-200", icon: "languages", chartColor: "#d946ef" },
+            "Educación Superior": { color: "bg-amber-100 text-amber-800 border-amber-200", icon: "building-2", chartColor: "#f59e0b" },
+            "Tecnologías Específicas": { color: "bg-cyan-100 text-cyan-800 border-cyan-200", icon: "cpu", chartColor: "#06b6d4" },
+            "Ética, Literacidad y Equidad": { color: "bg-rose-100 text-rose-800 border-rose-200", icon: "scale", chartColor: "#f43f5e" },
+            "Bienestar y Motivación": { color: "bg-teal-100 text-teal-800 border-teal-200", icon: "heart-handshake", chartColor: "#14b8a6" },
+            "Innovación y Currículo": { color: "bg-violet-100 text-violet-800 border-violet-200", icon: "lightbulb", chartColor: "#8b5cf6" }
+        };
+
+        let currentChart = null;
+
+        // Función de inicialización
+        function initDashboard() {
+            lucide.createIcons();
+            
+            // Llenar el select de categorías
+            const categories = [...new Set(articlesData.map(a => a.category))].sort();
+            const filterSelect = document.getElementById('categoryFilter');
+            
+            categories.forEach(cat => {
+                const option = document.createElement('option');
+                option.value = cat;
+                option.textContent = cat;
+                filterSelect.appendChild(option);
+            });
+
+            // Actualizar KPIs
+            document.getElementById('total-articles').textContent = articlesData.length;
+            document.getElementById('total-categories').textContent = categories.length;
+
+            renderCards(articlesData);
+            renderChart(articlesData);
+
+            // Listeners
+            document.getElementById('searchInput').addEventListener('input', filterData);
+            document.getElementById('categoryFilter').addEventListener('change', filterData);
+        }
+
+        // Renderizar las Tarjetas (Fichas)
+        function renderCards(data) {
+            const container = document.getElementById('cards-container');
+            container.innerHTML = '';
+            
+            document.getElementById('results-count').textContent = `Mostrando ${data.length} resultado(s)`;
+
+            if (data.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full py-12 text-center text-slate-500">
+                        <i data-lucide="search-x" class="h-12 w-12 mx-auto mb-3 opacity-50"></i>
+                        <p class="text-lg">No se encontraron artículos con esos filtros.</p>
+                    </div>`;
+                lucide.createIcons();
+                return;
+            }
+
+            data.forEach((article, index) => {
+                const config = categoryConfig[article.category] || { color: "bg-gray-100 text-gray-800", icon: "file" };
+                
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col h-full card-hover";
+                
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold border ${config.color}">
+                            <i data-lucide="${config.icon}" class="w-3 h-3 mr-1.5"></i>
+                            ${article.category}
+                        </span>
+                        <span class="text-xs text-slate-400 font-medium">#${String(index + 1).padStart(2, '0')}</span>
+                    </div>
+                    <h3 class="text-lg font-bold text-slate-800 mb-3 leading-tight flex-grow">${article.title}</h3>
+                    <div class="relative bg-slate-50 p-4 rounded-lg border border-slate-100 mt-auto flex flex-col">
+                        <p class="text-sm text-slate-600 line-clamp-4 pr-2 leading-relaxed text-justify mb-3">
+                            ${article.abstract}
+                        </p>
+                        <button onclick="openModal(${articlesData.indexOf(article)})" class="text-indigo-600 hover:text-indigo-800 text-sm font-semibold mt-auto self-start flex items-center transition-colors">
+                            Leer más <i data-lucide="arrow-right" class="w-4 h-4 ml-1"></i>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            
+            lucide.createIcons();
+        }
+
+        // Gráfico de Categorías
+        function renderChart(data) {
+            const ctx = document.getElementById('categoryChart').getContext('2d');
+            
+            // Contar artículos por categoría
+            const counts = {};
+            data.forEach(a => { counts[a.category] = (counts[a.category] || 0) + 1; });
+            
+            const labels = Object.keys(counts);
+            const values = Object.values(counts);
+            const colors = labels.map(label => categoryConfig[label] ? categoryConfig[label].chartColor : '#94a3b8');
+
+            if (currentChart) {
+                currentChart.destroy();
+            }
+
+            currentChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: colors,
+                        borderWidth: 2,
+                        borderColor: '#ffffff',
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                boxWidth: 12,
+                                font: {
+                                    family: "'Inter', sans-serif",
+                                    size: 11
+                                }
+                            }
+                        }
+                    },
+                    cutout: '65%'
+                }
+            });
+        }
+
+        // Lógica de Filtro
+        function filterData() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const category = document.getElementById('categoryFilter').value;
+
+            const filtered = articlesData.filter(article => {
+                const matchText = article.title.toLowerCase().includes(query) || article.abstract.toLowerCase().includes(query);
+                const matchCat = category === 'Todas' || article.category === category;
+                return matchText && matchCat;
+            });
+
+            renderCards(filtered);
+        }
+
+        // Lógica del Modal
+        function openModal(articleIndex) {
+            const article = articlesData[articleIndex];
+            const config = categoryConfig[article.category] || { color: "bg-gray-100 text-gray-800", icon: "file" };
+            
+            document.getElementById('modal-title').textContent = article.title;
+            document.getElementById('modal-abstract').textContent = article.abstract;
+            
+            document.getElementById('modal-category-container').innerHTML = `
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold border ${config.color}">
+                    <i data-lucide="${config.icon}" class="w-4 h-4 mr-2"></i>
+                    ${article.category}
+                </span>
+            `;
+            
+            const modal = document.getElementById('article-modal');
+            modal.classList.remove('hidden');
+            
+            lucide.createIcons();
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('article-modal');
+            modal.classList.add('hidden');
+        }
+        
+        // Cerrar modal al hacer clic fuera del contenido
+        window.onclick = function(event) {
+            const modal = document.getElementById('article-modal');
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+
+        // Iniciar
+        document.addEventListener('DOMContentLoaded', initDashboard);
+
+    </script>
+</body>
+</html>
